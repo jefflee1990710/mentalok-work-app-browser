@@ -1,0 +1,9 @@
+{
+  "sdkVersion": 2,
+  "id": "mentalok.browser",
+  "name": "Browser",
+  "version": "1.0.0",
+  "icon": "icon.png",
+  "runtime": { "type": "web", "entry": "dist/index.html" },
+  "permissions": ["browser", "browser.downloads", "browser.automation"]
+}
