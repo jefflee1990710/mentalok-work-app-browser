@@ -12,7 +12,7 @@ beforeAll(async()=>{
   if(!bundle.success)throw bundle.logs[0];
   script=await bundle.outputs.find(o=>o.path.endsWith('.js'))!.text();
   browser=await chromium.launch({executablePath});
-});
+}, 35000); // Cold CI launches need Playwright's full 30-second startup budget.
 afterAll(async()=>{await browser?.close()});
 
 smoke('retry reconnects a missing browser subscription',async()=>{
