@@ -12,8 +12,8 @@
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck",
     "test": "node --experimental-strip-types --test tests/*.test.mjs && npm run build && bun test tests/*.test.ts",
-    "build": "vite build && mentalok-pack",
-    "validate": "mentalok-pack --validate"
+    "build": "vite build && node scripts/pack.mjs",
+    "validate": "node scripts/pack.mjs --validate"
   },
   "dependencies": {
     "@mentalok.io/app-sdk": "0.5.0",
