@@ -1,13 +1,16 @@
 :root {
   color-scheme: light dark;
-  --surface: light-dark(#fff, #1b1c20);
-  --surface-raised: light-dark(#eef1f6, #30333a);
-  --muted: light-dark(#495465, #c1c8d4);
-  --accent: light-dark(#205ac7, #90b7ff);
-  --border: light-dark(#d7dde6, #40434a);
-  font: 14px/1.5 system-ui, sans-serif;
-  background: var(--surface-raised);
+  --surface: var(--mentalok-surface, light-dark(#fff, #1b1c20));
+  --surface-raised: var(--mentalok-surface-raised, light-dark(#eef1f6, #30333a));
+  --muted: var(--mentalok-text-muted, light-dark(#495465, #c1c8d4));
+  --accent: var(--mentalok-accent, light-dark(#205ac7, #90b7ff));
+  --border: var(--mentalok-border, light-dark(#d7dde6, #40434a));
+  font: 14px/1.5 var(--mentalok-font-family, system-ui, sans-serif);
+  color: var(--mentalok-text, CanvasText);
+  background: var(--mentalok-background, var(--surface-raised));
 }
+:root[data-mentalok-theme=light] { color-scheme: light; }
+:root[data-mentalok-theme=dark] { color-scheme: dark; }
 * { box-sizing: border-box; }
 body { margin: 0; }
 button { cursor: pointer; color: inherit; background: transparent; border: 0; }

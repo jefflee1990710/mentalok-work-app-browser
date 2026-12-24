@@ -15,6 +15,34 @@ beforeAll(async()=>{
 }, 35000); // Cold CI launches need Playwright's full 30-second startup budget.
 afterAll(async()=>{await browser?.close()});
 
+smoke('isolated chrome accepts only port themes, updates live and clears omitted colors',async()=>{
+  const page=await browser.newPage({colorScheme:'light'});
+  try {
+    const bundle=await Bun.build({entrypoints:['src/main.tsx'],target:'browser',format:'iife'});
+    await page.setContent('<iframe srcdoc="<div id=root></div>"></iframe>');
+    const frame=page.frames()[1]!;
+    await frame.addStyleTag({path:'src/standalone.css'});
+    await frame.addScriptTag({content:await bundle.outputs.find(o=>o.path.endsWith('.js'))!.text()});
+    await page.evaluate(`const channel=new MessageChannel();window.port=channel.port1;
+      window.send=data=>port.postMessage(data);
+      port.onmessage=e=>{if(e.data.method==='ready')send({method:'state',snapshot:null,labels:{},visible:true})};
+      frames[0].postMessage('browser:init',location.origin==='null'?'*':location.origin,[channel.port2]);`);
+    await frame.locator('[data-hosted]').waitFor({timeout:2000});
+    const surface=()=>frame.locator('main').evaluate(el=>getComputedStyle(el).backgroundColor);
+    expect(await surface()).toBe('rgb(255, 255, 255)');
+    await page.evaluate(`send({method:'browser:theme',theme:'dark',appearance:'system',tokens:{surface:'#123456',text:'#ffffff',private:'secret'}})`);
+    await frame.locator('html[data-mentalok-theme=dark]').waitFor({timeout:1000});
+    await frame.evaluate(()=>window.dispatchEvent(new MessageEvent('message',{source:parent,data:{method:'browser:theme',theme:'light',tokens:{surface:'red'}}})));
+    expect(await frame.evaluate(()=>getComputedStyle(document.documentElement).colorScheme)).toBe('dark');
+    expect(await surface()).toBe('rgb(18, 52, 86)');
+    expect(await frame.locator('html').getAttribute('data-mentalok-appearance')).toBe('system');
+    expect(await frame.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--mentalok-private'))).toBe('');
+    await page.evaluate(`send({method:'browser:theme',theme:'light',tokens:{}})`);
+    await frame.locator('html[data-mentalok-theme=light]').waitFor({timeout:1000});
+    expect(await surface()).toBe('rgb(255, 255, 255)');
+  } finally {await page.close();}
+});
+
 smoke('retry reconnects a missing browser subscription',async()=>{
   const page=await browser.newPage();
   try {

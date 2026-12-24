@@ -6,15 +6,15 @@
   display: inline-flex; justify-content: center; align-items: center; gap: 5px; flex-shrink: 0;
   min-width: 28px; height: 30px; padding: 0 6px; border-radius: 6px; color: var(--muted); font: inherit;
 }
-.application-panel .browser-chrome button:enabled:hover { background: var(--surface-raised); color: inherit; }
-.application-panel .browser-chrome button[aria-pressed=true] { color: var(--accent); background: var(--surface-raised); }
+.application-panel .browser-chrome button:enabled:hover { background: var(--mentalok-hover, var(--surface-raised)); color: inherit; }
+.application-panel .browser-chrome button[aria-pressed=true] { color: var(--accent); background: var(--mentalok-accent-soft, var(--surface-raised)); }
 .application-panel .browser-chrome button:disabled { opacity: .45; }
-.application-panel .browser-chrome :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.application-panel .browser-chrome :focus-visible { outline: 2px solid var(--mentalok-focus-ring, var(--accent)); outline-offset: -2px; }
 .browser-row, .browser-tabs, .browser-tab { display: flex; align-items: center; min-width: 0; }
 .browser-row { padding: 4px 6px; gap: 2px; border-bottom: 1px solid var(--border); }
 .browser-tabs { overflow-x: auto; scrollbar-width: thin; flex: 1; gap: 3px; }
 .browser-tab { flex: 0 1 164px; min-width: min(96px,100%); border-radius: 6px; overflow: hidden; }
-.browser-tab[data-selected=true] { background: var(--surface-raised); box-shadow: inset 0 -2px var(--accent); }
+.browser-tab[data-selected=true] { background: var(--mentalok-selection, var(--surface-raised)); box-shadow: inset 0 -2px var(--accent); }
 /* Selection belongs to the whole tab, including its close button. */
 .application-panel .browser-chrome .browser-tabs .browser-tab button:first-child { flex: 1; min-width: 0; justify-content: start; background: transparent; border-radius: 0; }
 .application-panel .browser-tabs .browser-tab[data-agent=true] { color: color-mix(in srgb, var(--agent-color) 65%, var(--muted)); }
@@ -52,7 +52,7 @@
 .browser-takeover strong { font-size: 14px; }
 .browser-takeover span { max-width: 34ch; color: var(--muted); line-height: 1.6; }
 .application-panel .browser-chrome .browser-takeover button { padding: 0 18px; color: var(--accent); border: 1px solid currentColor; }
-.browser-chrome [role=alert] { padding: 8px; color: var(--accent); }
+.application-panel [role=alert] { padding: 8px; color: var(--mentalok-danger, var(--accent)); }
 .application-panel .browser-chrome .browser-narrow { display: none; }
 @container (max-width: 300px) {
   .browser-wide { display: none; }

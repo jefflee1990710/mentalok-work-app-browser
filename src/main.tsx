@@ -7,14 +7,20 @@ import { connectBrowserHost } from '@mentalok.io/app-sdk/browser';
 import { BrowserApplication } from './App.js';
 import labels from './labels.json';
 import { createPreviewClient } from './preview.js';
+import { listenForChromeTheme } from './browser-theme.js';
 import './standalone.css';
+
+listenForChromeTheme();
 
 // The standalone panel is always visible, even without a desktop host.
 const preview = { client: createPreviewClient(), active: true, visible: true, labels };
 
 // In Vite there is no SDK host; leave color-scheme at the system default.
 void getTheme().then(theme => {
-  const apply = (value: string) => { document.documentElement.style.colorScheme = value; };
+  const apply = (value: string) => {
+    const root = document.documentElement;
+    if (!root.dataset.mentalokTheme) root.style.colorScheme = value;
+  };
   apply(theme);
   window.addEventListener('pagehide', onThemeChange(apply), { once: true });
 }).catch(error => {
