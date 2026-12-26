@@ -25,7 +25,8 @@ smoke('isolated chrome accepts only port themes, updates live and clears omitted
     await frame.addScriptTag({content:await bundle.outputs.find(o=>o.path.endsWith('.js'))!.text()});
     await page.evaluate(`const channel=new MessageChannel();window.port=channel.port1;
       window.send=data=>port.postMessage(data);
-      port.onmessage=e=>{if(e.data.method==='ready')send({method:'state',snapshot:null,labels:{},visible:true})};
+      // SDK 0.7 treats a null snapshot as a permanent disconnect.
+      port.onmessage=e=>{if(e.data.method==='ready')send({method:'state',snapshot:{generation:1,state:{panel:'agent'}},labels:{},visible:true})};
       frames[0].postMessage('browser:init',location.origin==='null'?'*':location.origin,[channel.port2]);`);
     await frame.locator('[data-hosted]').waitFor({timeout:2000});
     const surface=()=>frame.locator('main').evaluate(el=>getComputedStyle(el).backgroundColor);
@@ -41,6 +42,45 @@ smoke('isolated chrome accepts only port themes, updates live and clears omitted
     await frame.locator('html[data-mentalok-theme=light]').waitFor({timeout:1000});
     expect(await surface()).toBe('rgb(255, 255, 255)');
   } finally {await page.close();}
+});
+
+smoke('file guest renders only static HTML and reopens through a fresh picker grant', async()=>{
+  const page=await browser.newPage();
+  try {
+    const bundle=await Bun.build({entrypoints:['src/main.tsx'],target:'browser',format:'iife'});
+    const requests:string[]=[];
+    await page.route('**/*',route=>{requests.push(route.request().url());return route.abort()});
+    await page.setContent('<div id="root"></div>');
+    await page.evaluate(`window.closedHandles=[];window.mentalokWeb={onOpen(fn){window.openPreview=fn},async invoke(op,{handle}){
+      if(op==='files.pickOpen')return {handle:'picked',name:'next.htm'};
+      if(op==='files.close')return closedHandles.push(handle);
+      if(op==='files.readChunk')return {done:true,data:btoa(handle==='picked'?(window.pickedSource ?? '<p>Updated</p>'):window.source)};
+      throw Error(op);
+    }}`);
+    await page.addScriptTag({content:await bundle.outputs.find(o=>o.path.endsWith('.js'))!.text()});
+    await page.addStyleTag({path:'src/standalone.css'});
+    await page.evaluate(`window.source='<style>@import "https://example.test/s";</style><h1 onclick="window.bad=1" style="color:red;background:url(https://example.test/bg)">Example</h1><img src="https://example.test/image"><script>window.bad=1</script><iframe src="https://example.test/frame"></iframe><a href="https://example.test/link">Link</a><svg onload="window.bad=1"></svg>';window.openPreview({name:'PAGE.XHTML',handle:'initial'})`);
+    const title=page.getByRole('heading',{name:'Example'});
+    await title.click({timeout:1500});
+    expect(await title.evaluate(el=>getComputedStyle(el).color)).toBe('rgb(255, 0, 0)');
+    expect(await page.locator('img,iframe,a[href],svg[onload],[onclick]').count()).toBe(0);
+    expect(await page.evaluate('window.bad')).toBeUndefined();
+    await page.getByRole('button',{name:'390 px'}).click();
+    expect(await page.locator('.html-page').evaluate(el=>el.clientWidth)).toBe(390);
+    await page.getByRole('button',{name:'Reopen file'}).click();
+    await page.getByText('Updated',{exact:true}).waitFor({timeout:1500});
+    await page.evaluate(`window.pickedSource='<p>Reloaded</p>'`);
+    await page.getByRole('button',{name:'Reload',exact:true}).click({timeout:1500});
+    await page.getByText('Reloaded',{exact:true}).waitFor({timeout:1500});
+    expect(await page.evaluate('window.closedHandles')).toEqual([]);
+    await page.evaluate(`window.pickedSource='x'.repeat(2097153)`);
+    await page.getByRole('button',{name:'Reload',exact:true}).click();
+    await page.getByRole('alert').waitFor({timeout:1500});
+    expect(await page.getByText('Reloaded',{exact:true}).count()).toBe(1);
+    await page.evaluate(`window.openPreview({name:'again.html',handle:'next'})`);
+    expect(await page.evaluate('window.closedHandles')).toEqual(['picked']);
+    expect(requests).toEqual([]);
+  } finally {await page.close()}
 });
 
 smoke('retry reconnects a missing browser subscription',async()=>{

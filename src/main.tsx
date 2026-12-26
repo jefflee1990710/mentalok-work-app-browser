@@ -2,6 +2,10 @@
 /** @module apps/browser/standalone */
 import { useCallback, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { flushSync } from 'react-dom';
+import { files } from '@mentalok.io/app-sdk/files';
+import { HtmlPreview } from './html-preview.js';
+import { readPreview } from './static-html.js';
 import { getTheme, onThemeChange } from '@mentalok.io/app-sdk/web';
 import { connectBrowserHost } from '@mentalok.io/app-sdk/browser';
 import { BrowserApplication } from './App.js';
@@ -49,4 +53,14 @@ const hosted=connectBrowserHost((client,translations,visible)=>{
     <BrowserApplication client={client} labels={translations} active hosted visible={visible} setToolbar={()=>{}}/>
   </main>);
 });
-if (!hosted) root.render(<StandalonePreview />);
+if (!hosted) {
+  root.render(<StandalonePreview />);
+  // Only top-level WorkApp guests receive file grants; native browser chrome uses a frame.
+  let revision=0;
+  window.addEventListener('pagehide', files.onOpen(async file=>{
+    const id=++revision;
+    const page=await readPreview(file);
+    if (id!==revision) throw Error('Superseded preview');
+    flushSync(()=>root.render(<HtmlPreview key={id} page={page}/>));
+  }), {once:true});
+}

@@ -19,7 +19,7 @@ test('Browser UI is independent of the shell and has standalone labels', async (
 test('SDKs are pinned to public npm releases', async () => {
   const pkg = await Bun.file('package.json').json();
   const lock = await Bun.file('package-lock.json').json();
-  for (const [name, version] of [['app-sdk','0.5.0'], ['react','0.7.0']] as const) {
+  for (const [name, version] of [['app-sdk','0.7.0'], ['react','0.7.1']] as const) {
     const id = `@mentalok.io/${name}`;
     expect(pkg.dependencies[id]).toBe(version);
     expect(lock.packages[`node_modules/${id}`]).toMatchObject({

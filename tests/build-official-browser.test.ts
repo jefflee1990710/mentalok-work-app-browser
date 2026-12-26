@@ -24,6 +24,14 @@ test('builds a self-contained Browser with the original identity', async () => {
   const files = unzipSync(await readFile('dist/app.mentalokapp'));
   const {skills, ...base} = JSON.parse(strFromU8(files['mentalok.json']!));
   expect(parseWebManifest(base).id).toBe('mentalok.browser');
+  expect(base.permissions).toEqual(['browser','browser.downloads','browser.automation','files','workflow','agent.tools']);
+  expect(base.origins).toBeUndefined();
+  const names=['snapshot','read','search','viewport','result'];
+  expect(base.tools.map((tool:{name:string})=>tool.name)).toEqual(names);
+  expect(JSON.parse(strFromU8(files['dist/automation.json']!))).toEqual({toolContext:'active-view',operations:['register','leave','finish',...names]});
+  expect(strFromU8(files['dist/automation.js']!)).toBe(await Bun.file('public/automation.js').text());
+  for(const {path} of skills) for(const name of names) expect(strFromU8(files[`dist/${path}`]!)).toContain('`'+name+'`');
+  expect(base.fileAssociations).toEqual([{extensions:['.html','.htm','.xhtml'], actions:['open']}]);
   const html = strFromU8(files['dist/index.html']!);
   expect(html).toContain('src="./assets/');
   for (const [, path] of html.matchAll(/(?:src|href)="\.\/(.*?)"/g)) expect(files[`dist/${path}`]?.length).toBeGreaterThan(0);
