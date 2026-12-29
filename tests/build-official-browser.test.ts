@@ -24,7 +24,7 @@ test('builds a self-contained Browser with the original identity', async () => {
   const files = unzipSync(await readFile('dist/app.mentalokapp'));
   const {skills, ...base} = JSON.parse(strFromU8(files['mentalok.json']!));
   expect(parseWebManifest(base).id).toBe('mentalok.browser');
-  expect(base.permissions).toEqual(['browser','browser.downloads','browser.automation','files','workflow','agent.tools']);
+  expect(base.permissions).toEqual(['browser','browser.downloads','browser.automation','files','workflow','agent.tools','agent.draft']);
   expect(base.origins).toBeUndefined();
   const names=['snapshot','read','search','viewport','result'];
   expect(base.tools.map((tool:{name:string})=>tool.name)).toEqual(names);

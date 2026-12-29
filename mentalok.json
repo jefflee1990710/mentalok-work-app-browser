@@ -2,7 +2,7 @@
   "sdkVersion": 2,
   "id": "mentalok.browser",
   "name": "Browser",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "icon": "icon.png",
   "runtime": { "type": "web", "entry": "dist/index.html" },
   "skills": [
@@ -10,7 +10,7 @@
     {"name":"browser-navigation","description":"Use when navigating Browser tabs, preparing a form, downloading a requested file or returning control to the user.","path":"skills/browser-navigation/SKILL.md"}
   ],
   "fileAssociations": [{"extensions":[".html", ".htm", ".xhtml"], "actions":["open"]}],
-  "permissions": ["browser", "browser.downloads", "browser.automation", "files", "workflow", "agent.tools"],
+  "permissions": ["browser", "browser.downloads", "browser.automation", "files", "workflow", "agent.tools", "agent.draft"],
   "tools": [
     {"name":"snapshot","description":"Empty input gets active local HTML token. JSON {token} returns current preview size, text length and first 10 rendered headings and inert link labels. No URLs."},
     {"name":"read","description":"Read active sanitized HTML preview text. JSON {token,start?,limit?}, zero-based UTF-16, max 1024. Search large pages first. Empty input gets token."},

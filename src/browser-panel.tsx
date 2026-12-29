@@ -4,7 +4,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LoaderCircle, Pause, ArrowLeft, ArrowRight, Bot, Ellipsis, Plus, RotateCw, X } from 'lucide-react';
 import { Star, ArrowUp, ArrowDown } from 'lucide-react';
 import { browserShortcut, needsBrowserTakeover, type BrowserClient, type BrowserCommand, type BrowserSnapshot } from '@mentalok.io/app-sdk/browser';
-import { BrowserView } from '@mentalok.io/react';
 import { Tool } from './tool.js';
 import './browser-panel.css';
 
@@ -179,7 +178,8 @@ export function BrowserChrome({ client, snapshot: { state, generation }, labels,
       {tab.recoverable && <button onClick={() => action({type:'reload'})}>{t('projectBrowser.reload')}</button>}
       <button onClick={() => action({type:'close',id:tab.id})}>{t('tabs.close')}</button>
     </div> : (error || tab.failed) && <div role="alert">{t('projectBrowser.failed')}</div>}
-    <BrowserView className="browser-viewport" visible={visible && !menu} generation={generation}>
+    {/* The SDK measures the visible slot; the native page never enters this DOM. */}
+    <div className="browser-viewport" data-browser-slot={visible && !menu ? generation : undefined}>
       {takeover && preview && <img src={preview} alt="" draggable={false}/>}
       {takeover && <div className="browser-takeover" role="status">
         <div>
@@ -189,6 +189,6 @@ export function BrowserChrome({ client, snapshot: { state, generation }, labels,
           <button onClick={() => action({type:'takeover'})}>{t('projectBrowser.takeover')}</button>
         </div>
       </div>}
-    </BrowserView>
+    </div>
   </section>;
 }
