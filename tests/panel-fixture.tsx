@@ -15,7 +15,7 @@ const client: BrowserClient = {
     if(host.reconnect) queueMicrotask(()=>host.activate('a',2,'https://one.test/'));
     return () => {};
   },
-  command: () => new Promise((_, reject) => host.fail = reject),
+  command: (_, command) => new Promise((_, reject) => { host.lastCommand = command; host.fail = reject; }),
 };
 const panel=document.createElement('main');
 panel.className='application-panel';
@@ -24,7 +24,7 @@ const setToolbar=(_: unknown,large:boolean)=>{panel.dataset.large=String(large)}
 flushSync(()=>createRoot(panel).render(<BrowserApplication hosted active visible labels={labels} client={client} setToolbar={setToolbar}/>));
 host.disconnect=()=>flushSync(()=>publish(null));
 host.activate = (profileId, generation, url, large = false, agent = false, method='GET', manualOnly=false, fullscreen=false, control) => flushSync(() => publish({ generation, state: { fullscreen, control,
-  bookmarks:[], history:[], downloads:[], siteSettings:[], panel:'browser', profileId, large, manualOnly, selectedWindowId:'main', windows:[{id:'main', selectedTabId:'tab', tabs:[{id:'tab', agent, url, canGoBack:true, method}]}]
+  bookmarks:[], history:host.recent ?? [], downloads:[], siteSettings:[], panel:'browser', profileId, large, manualOnly, selectedWindowId:'main', windows:[{id:'main', selectedTabId:'tab', tabs:[{id:'tab', agent, url, canGoBack:true, method}]}]
 }}));
 host.parallel = (control) => flushSync(() => publish({generation:2,state:{panel:'browser',profileId:'a',selectedWindowId:'main',bookmarks:[],history:[],downloads:[],siteSettings:[],windows:[{id:'main',selectedTabId:'one',tabs:[
   {id:'one',agent:true,agentName:'Alice',agentColor:0,control,working:true,url:'https://one.test/',method:'GET'},

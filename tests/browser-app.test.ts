@@ -19,11 +19,11 @@ test('Browser UI is independent of the shell and has standalone labels', async (
 test('SDKs are pinned to verified vendor archives', async () => {
   const pkg = await Bun.file('package.json').json();
   const lock = await Bun.file('package-lock.json').json();
-  const archive='vendor/mentalok.io-app-sdk-0.9.0.tgz';
+  const archive='vendor/mentalok.io-app-sdk-0.10.0.tgz';
   const bytes=await Bun.file(archive).arrayBuffer();
   const digest=Buffer.from(await crypto.subtle.digest('SHA-512',bytes)).toString('base64');
   expect(pkg.dependencies['@mentalok.io/app-sdk']).toBe(`file:${archive}`);
   expect(lock.packages['node_modules/@mentalok.io/app-sdk']).toMatchObject({
-    version:'0.9.0',resolved:`file:${archive}`,integrity:`sha512-${digest}`,
+    version:'0.10.0',resolved:`file:${archive}`,integrity:`sha512-${digest}`,
   });
 });

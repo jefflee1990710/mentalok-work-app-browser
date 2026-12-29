@@ -12,6 +12,8 @@
 .application-panel .browser-chrome :focus-visible { outline: 2px solid var(--mentalok-focus-ring, var(--accent)); outline-offset: -2px; }
 .browser-row, .browser-tabs, .browser-tab { display: flex; align-items: center; min-width: 0; }
 .browser-row { padding: 4px 6px; gap: 2px; border-bottom: 1px solid var(--border); }
+.browser-tools { flex: none; overflow-x: auto; scrollbar-width: thin; padding-block: 2px; }
+.browser-tools > span { flex: none; height: 16px; border-left: 1px solid var(--border); margin-inline: 4px; }
 .browser-tabs { overflow-x: auto; scrollbar-width: thin; flex: 1; gap: 3px; }
 .browser-tab { flex: 0 1 164px; min-width: min(96px,100%); border-radius: 6px; overflow: hidden; }
 .browser-tab[data-selected=true] { background: var(--mentalok-selection, var(--surface-raised)); box-shadow: inset 0 -2px var(--accent); }
@@ -33,6 +35,11 @@
 .browser-entry progress { min-width: 0; flex: 1; accent-color: var(--accent); }
 .application-panel .browser-chrome .browser-entry button { height: auto; min-height: 30px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .browser-options .browser-row, .browser-row[role=status] { flex-wrap: wrap; justify-content: center; }
+.address-suggestions { display: flex; flex-direction: column; overflow-y: auto; max-height: 40%; padding: 3px 6px; border-bottom: 1px solid var(--border); }
+.application-panel .browser-chrome .address-suggestions button { justify-content: start; min-width: 0; }
+.address-suggestions :is(bdi,span) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.address-suggestions bdi { color: var(--text); max-width: 45%; }
+.address-suggestions [aria-selected=true] { background: var(--mentalok-selection, var(--surface-raised)); }
 .browser-controls { white-space: nowrap; }
 .browser-control-status { display:flex; align-items:center; justify-content:flex-end; flex:1; min-width:0; }
 .browser-control-status > span, .browser-row[role=status] > span { min-width: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

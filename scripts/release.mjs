@@ -15,7 +15,7 @@ const digest = createHash('sha256').update(bytes).digest('hex');
 const payload = JSON.stringify({schema:1,repository,publisher:'Mentalok',tag,manifest,
   description:'Browse the web in isolated tabs inside Mentalok Work.',
   iconData:'data:image/png;base64,' + readFileSync('icon.png').toString('base64'),
-  minCore:'1.0.33',minSdk:'0.6.0',os:'any',cpu:'any',asset:{name,digest,size:bytes.length},runtimes:[]});
+  minCore:'1.0.33',minSdk:'0.10.0',os:'any',cpu:'any',asset:{name,digest,size:bytes.length},runtimes:[]});
 const key = createPrivateKey(process.env.WORKAPP_SIGNING_KEY);
 if (key.asymmetricKeyType !== 'ed25519') throw Error('Expected Ed25519');
 const signature = sign(null,Buffer.from(payload),key).toString('base64');

@@ -162,10 +162,10 @@ smoke('isolated agent tab discloses separate sign-in and cannot be duplicated in
     expect(await overlay.getByRole('button',{name:'Take over'}).count()).toBe(1);
     await page.evaluate(`window.activate('a',2,'https://example.org/',false,true,'GET',true)`);
     expect(await overlay.count()).toBe(0);
-    expect(await page.getByRole('textbox').isEditable()).toBe(false);
+    expect(await page.getByRole('combobox').isEditable()).toBe(false);
     expect(await page.getByRole('button',{name:/^Agent tab ·/}).count()).toBe(1);
     await page.getByTitle('Browser menu').click();
-    expect(await page.getByText('Open page in new window').isDisabled()).toBe(true);
+    expect(await page.getByTitle('Open page in new window').isDisabled()).toBe(true);
     await page.getByTitle('Browser menu').click();
     await page.evaluate(`window.activate('a',2,'https://example.org/result',false,true,'POST',true)`);
     expect(await page.getByText(/GET/).count()).toBe(1);
@@ -187,7 +187,10 @@ smoke('browser menu hides native viewport, exposes library and restores the page
     await page.getByTitle('Browser menu').click();
     expect(await page.locator('[data-browser-slot]').count()).toBe(0);
     expect(await page.getByText('Downloads', {exact:true}).count()).toBe(1);
-    await page.getByText('Find in page').click();
+    const tools=page.locator('.browser-tools');
+    expect(await tools.locator('button[aria-label] svg').count()).toBeGreaterThanOrEqual(10);
+    expect(await tools.evaluate(el=>el.nextElementSibling?.tagName)).toBe('FORM');
+    await tools.getByRole('button',{name:'Find in page'}).click();
     expect(await page.locator('[data-browser-slot]').count()).toBe(1);
     expect(await page.getByRole('searchbox').evaluate(el => el === document.activeElement)).toBe(true);
   } finally { await page.close(); }
@@ -213,11 +216,28 @@ smoke('same chat: project switch clears errors and ignores late failures even af
   } finally { await page.close(); }
 });
 
+smoke('history options dismiss on Escape and navigate by keyboard or mouse', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.addScriptTag({content:script});
+    await page.evaluate(`window.recent=[{title:'Example',url:'https://two.test/',visitedAt:1}]; window.activate('a',1,'https://one.test/')`);
+    const input = page.getByRole('combobox');
+    await input.click();
+    expect(await page.getByRole('option').count()).toBe(1);
+    await input.press('Escape');
+    expect(await page.getByRole('option').count()).toBe(0);
+    await input.fill('exam'); await input.press('ArrowDown'); await input.press('Enter');
+    expect(await page.evaluate('window.lastCommand')).toMatchObject({type:'navigate',input:'https://two.test/'});
+    await input.click(); await page.getByRole('option').click();
+    expect(await page.getByRole('option').count()).toBe(0);
+  } finally { await page.close(); }
+});
+
 smoke('address discards unsubmitted edits on blur and on committed same-tab navigation', async () => {
   const page = await browser.newPage();
   try {
     await page.addScriptTag({ content: script });
-    const address = page.getByRole('textbox');
+    const address = page.getByRole('combobox');
     await address.fill('unused');
     await page.getByTitle('Back').click();
     expect(await address.inputValue()).toBe('https://one.test/');

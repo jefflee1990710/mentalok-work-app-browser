@@ -1,8 +1,10 @@
 'use client';
 /** @module apps/browser/browser-panel */
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { suggestions } from './history.js';
+import { AddressSuggestions } from './address-suggestions.js';
 import { LoaderCircle, Pause, ArrowLeft, ArrowRight, Bot, Ellipsis, Plus, RotateCw, X } from 'lucide-react';
-import { Star, ArrowUp, ArrowDown } from 'lucide-react';
+import { Star, ArrowUp, ArrowDown, ExternalLink, Undo2, ChevronLeft, ChevronRight, Search, Minus, Printer, Maximize } from 'lucide-react';
 import { browserShortcut, needsBrowserTakeover, type BrowserClient, type BrowserCommand, type BrowserSnapshot } from '@mentalok.io/app-sdk/browser';
 import { Tool } from './tool.js';
 import './browser-panel.css';
@@ -46,7 +48,18 @@ export function BrowserChrome({ client, snapshot: { state, generation }, labels,
   const stopFind = () => { setFinding(false); setTerm(''); send({type:'find', text:''}); };
   const [draft, setDraft] = useState<string | null>(null);
   const selected = useRef<HTMLButtonElement>(null);
-  useLayoutEffect(() => setDraft(null), [tab.id, tab.url]);
+  const listId = useId();
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const pages = open && visible && !menu && !tab.agent && !controlling ? suggestions(state.history, draft ?? '') : [];
+  const resetAddress = () => { setOpen(false); setDraft(null); setActive(-1); };
+  const navigate = (input: string) => {
+    if (!tab.agent && input.trim()) { action({type:'navigate', input}); resetAddress(); address.current?.blur(); }
+  };
+  useLayoutEffect(resetAddress, [tab.id, tab.url, visible, controlling]);
+  useLayoutEffect(() => {
+    if (active >= 0) document.getElementById(`${listId}-${active}`)?.scrollIntoView({block:'nearest'});
+  }, [active, listId]);
   useEffect(() => {
     selected.current?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   }, [tab.id, index]);
@@ -97,20 +110,7 @@ export function BrowserChrome({ client, snapshot: { state, generation }, labels,
       <Tool label={t('projectBrowser.menu')} icon={Ellipsis} expanded={menu} onClick={() => setMenu(!menu)}/>
     </div>
     {menu && <div className="browser-options">
-      <button onClick={() => action({type:'agentTab'})}>{t('projectBrowser.agentTab')}</button>
-      <button disabled={tab.agent || tab.failed || tab.loading || tab.method !== 'GET' || tab.url === 'about:blank'} onClick={() => action({type:'window'})}>{label('window')}</button>
-      <button disabled={!state.canReopen} onClick={() => action({type:'reopen'})}>{t('projectBrowser.reopen')}</button>
-      <button disabled={!index} onClick={() => move(-1)}>{t('projectBrowser.left')}</button>
-      <button disabled={index === win.tabs.length - 1} onClick={() => move(1)}>{t('projectBrowser.right')}</button>
       <button className="browser-narrow" disabled={!tab.canGoForward} onClick={() => action({ type:'forward' })}>{t('projectBrowser.forward')}</button>
-      <button onClick={() => focus('find')}>{label('find')}</button>
-      <div className="browser-row">{label('zoom')}
-        <button aria-label={`${label('zoom')} −`} onClick={() => send({type:'zoom', delta:-1})}>−</button>
-        <button title={t('privacy.reset')} onClick={() => send({type:'zoom', delta:0})}>{tab.zoom ?? 80}%</button>
-        <button aria-label={`${label('zoom')} +`} onClick={() => send({type:'zoom', delta:1})}>+</button>
-      </div>
-      <button onClick={() => action({type:'print'})}>{label('print')}</button>
-      <button onClick={() => action({type:'fullscreen'})}>{label('fullscreen')}</button>
       {(['bookmarks','history'] as const).map(key => <details key={key}><summary>{label(key)}</summary>
         {!state[key].length && <p>{t('select.empty')}</p>}
         {state[key].map((p,i) => <div className="browser-entry" key={`${p.url}-${i}`}>
@@ -141,18 +141,44 @@ export function BrowserChrome({ client, snapshot: { state, generation }, labels,
         </div>}
       </div>)}
     </div>}
+    <div className="browser-row browser-tools" role="group" aria-label={t('projectBrowser.title')}>
+      <Tool label={t('projectBrowser.agentTab')} icon={Bot} onClick={() => action({type:'agentTab'})}/>
+      <Tool label={label('window')} icon={ExternalLink} disabled={tab.agent || tab.failed || tab.loading || tab.method !== 'GET' || tab.url === 'about:blank'} onClick={() => action({type:'window'})}/>
+      <Tool label={t('projectBrowser.reopen')} icon={Undo2} disabled={!state.canReopen} onClick={() => action({type:'reopen'})}/>
+      <Tool label={t('projectBrowser.left')} icon={ChevronLeft} disabled={!index} onClick={() => move(-1)}/>
+      <Tool label={t('projectBrowser.right')} icon={ChevronRight} disabled={index === win.tabs.length - 1} onClick={() => move(1)}/>
+      <span aria-hidden="true"/>
+      <Tool label={label('find')} icon={Search} onClick={() => focus('find')}/>
+      <Tool label={`${label('zoom')} −`} icon={Minus} onClick={() => send({type:'zoom', delta:-1})}/>
+      <button title={t('privacy.reset')} aria-label={`${label('zoom')} ${tab.zoom ?? 80}% · ${t('privacy.reset')}`} onClick={() => send({type:'zoom', delta:0})}>{tab.zoom ?? 80}%</button>
+      <Tool label={`${label('zoom')} +`} icon={Plus} onClick={() => send({type:'zoom', delta:1})}/>
+      <span aria-hidden="true"/>
+      <Tool label={label('print')} icon={Printer} onClick={() => action({type:'print'})}/>
+      <Tool label={label('fullscreen')} icon={Maximize} onClick={() => action({type:'fullscreen'})}/>
+    </div>
     <form className="browser-row" onSubmit={e => {
       e.preventDefault();
-      if (draft?.trim()) { action({ type:'navigate', input:draft }); setDraft(null); }
+      navigate(pages[active]?.url ?? draft ?? '');
     }}>
       <Tool label={labels['settings.back']!} icon={ArrowLeft} disabled={tab.agent || !tab.canGoBack} onClick={() => action({type:'back'})}/>
       <span className="browser-wide"><Tool label={t('projectBrowser.forward')} icon={ArrowRight} disabled={tab.agent || !tab.canGoForward} onClick={() => action({type:'forward'})}/></span>
       <Tool disabled={(tab.agent && !tab.loading) || (tab.crashed && !tab.recoverable)} label={tab.loading ? labels['composer.stop']! : t('projectBrowser.reload')} icon={tab.loading ? X : RotateCw} onClick={() => action({type:tab.loading ? 'stop' : 'reload'})}/>
       <input ref={address} readOnly={tab.agent} aria-label={t('projectBrowser.address')} placeholder={tab.agent ? t('projectBrowser.agentTab') : t('projectBrowser.address')} autoComplete="off" spellCheck={false}
-        value={draft ?? (tab.url === 'about:blank' ? '' : tab.url)} onFocus={e => e.target.select()} onBlur={() => setDraft(null)} onChange={e => setDraft(e.target.value)}
-        onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setDraft(null); } }}/>
+        role="combobox" aria-autocomplete="list" aria-expanded={!!pages.length} aria-controls={pages.length ? listId : undefined}
+        aria-activedescendant={pages[active] ? `${listId}-${active}` : undefined}
+        value={draft ?? (tab.url === 'about:blank' ? '' : tab.url)} onFocus={e => { e.target.select(); setOpen(true); }} onBlur={resetAddress}
+        onChange={e => { setDraft(e.target.value); setOpen(true); setActive(-1); }}
+        onKeyDown={e => {
+          if (e.nativeEvent.isComposing) return;
+          if (e.key === 'Escape') { e.stopPropagation(); resetAddress(); }
+          if (pages.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+            e.preventDefault();
+            setActive(e.key === 'ArrowDown' ? (active + 1) % pages.length : (active <= 0 ? pages.length : active) - 1);
+          }
+        }}/>
       <button type="button" title={label('bookmark')} aria-label={label('bookmark')} aria-pressed={bookmarked} disabled={tab.url === 'about:blank'} onClick={() => action({type:'bookmark'})}><Star size={16} fill={bookmarked ? 'currentColor' : 'none'}/></button>
     </form>
+    {!!pages.length && <AddressSuggestions pages={pages} active={active} choose={navigate} label={label('history')} id={listId}/>}
     {finding && <form className="browser-row" onSubmit={e => { e.preventDefault(); if (term) send({type:'find',text:term,forward:true}); }}>
       <input ref={search} type="search" autoFocus maxLength={1024} aria-label={label('find')} placeholder={label('find')} value={term}
         onChange={e => { setTerm(e.target.value); send({type:'find',text:e.target.value}); }}/>
