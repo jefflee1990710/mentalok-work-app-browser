@@ -2,7 +2,7 @@
   "sdkVersion": 2,
   "id": "mentalok.browser",
   "name": "Browser",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "icon": "icon.png",
   "runtime": { "type": "web", "entry": "dist/index.html" },
   "skills": [
