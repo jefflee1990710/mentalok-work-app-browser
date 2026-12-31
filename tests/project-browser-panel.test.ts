@@ -13,7 +13,7 @@ beforeAll(async()=>{
   script=await bundle.outputs.find(o=>o.path.endsWith('.js'))!.text();
   browser=await chromium.launch({executablePath});
 }, 35000); // Cold CI launches need Playwright's full 30-second startup budget.
-afterAll(async()=>{await browser?.close()});
+afterAll(async()=>{await browser?.close()}, 35000);
 
 smoke('isolated chrome accepts only port themes, updates live and clears omitted colors',async()=>{
   const page=await browser.newPage({colorScheme:'light'});
