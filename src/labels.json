@@ -34,6 +34,8 @@
   "projectBrowser.enlarge":"Enlarge browser",
   "projectBrowser.restore":"Restore panel",
   "projectBrowser.menu":"Browser menu",
+  "projectBrowser.annotate":"Annotation mode",
+  "selection.add":"Add to chat",
   "projectBrowser.reopen":"Reopen closed tab",
   "projectBrowser.left":"Move tab left",
   "projectBrowser.right":"Move tab right",

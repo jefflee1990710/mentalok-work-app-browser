@@ -29,8 +29,7 @@
 .browser-tab span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .browser-options { display: flex; flex-direction: column; padding: 4px; overflow-y: auto; flex: 1 1 auto; }
 .browser-options ~ .browser-viewport { display: none; }
-.browser-options summary { cursor: pointer; padding: 8px; border-bottom: 1px solid var(--border); }
-.browser-options summary:hover { background: var(--surface-raised); }
+.browser-options h2 { margin: 0; padding: 8px; font-size: 12px; font-weight: 600; border-bottom: 1px solid var(--border); }
 .browser-entry { overflow-wrap: anywhere; padding: 4px; border-bottom: 1px solid var(--border); }
 .browser-entry progress { min-width: 0; flex: 1; accent-color: var(--accent); }
 .application-panel .browser-chrome .browser-entry button { height: auto; min-height: 30px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
@@ -60,8 +59,8 @@
 .browser-takeover span { max-width: 34ch; color: var(--muted); line-height: 1.6; }
 .application-panel .browser-chrome .browser-takeover button { padding: 0 18px; color: var(--accent); border: 1px solid currentColor; }
 .application-panel [role=alert] { padding: 8px; color: var(--mentalok-danger, var(--accent)); }
-.application-panel .browser-chrome .browser-narrow { display: none; }
+.browser-narrow { display: none; }
 @container (max-width: 300px) {
   .browser-wide { display: none; }
-  .application-panel .browser-chrome .browser-narrow { display: inline-flex; }
+  .browser-narrow { display: inline-flex; }
 }

@@ -3,10 +3,11 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { suggestions } from './history.js';
 import { AddressSuggestions } from './address-suggestions.js';
-import { LoaderCircle, Pause, ArrowLeft, ArrowRight, Bot, Ellipsis, Plus, RotateCw, X } from 'lucide-react';
-import { Star, ArrowUp, ArrowDown, ExternalLink, Undo2, ChevronLeft, ChevronRight, Search, Minus, Printer, Maximize } from 'lucide-react';
+import { LoaderCircle, Pause, ArrowLeft, ArrowRight, Bot, Plus, RotateCw, X } from 'lucide-react';
+import { Star, ArrowUp, ArrowDown, Undo2, ChevronLeft, ChevronRight, Search, Minus, Printer, Maximize, Bookmark, History, Download, Shield, ScanSearch } from 'lucide-react';
 import { browserShortcut, needsBrowserTakeover, type BrowserClient, type BrowserCommand, type BrowserSnapshot } from '@mentalok.io/app-sdk/browser';
 import { Tool } from './tool.js';
+import { BrowserLibrary, type LibrarySection } from './browser-library.js';
 import './browser-panel.css';
 
 export function BrowserChrome({ client, snapshot: { state, generation }, labels, send, error, visible }: {
@@ -21,37 +22,37 @@ export function BrowserChrome({ client, snapshot: { state, generation }, labels,
   const takeover = needsBrowserTakeover(state, tab);
   const canPause = win.tabs.some(item => item.agentName && !item.manualOnly);
   const controlling = control === 'pending' || control === 'active';
-  const [menu, setMenu] = useState(false);
+  const [library, setLibrary] = useState<LibrarySection | null>(null);
+  const [annotate, setAnnotate] = useState(!!(state as {annotate?: boolean}).annotate);
   const [preview, setPreview] = useState<string>();
   useLayoutEffect(() => {
     setPreview(undefined);
-    if (!takeover || !visible || menu) return;
+    if (!takeover || !visible || library) return;
     let stale = false;
     void client.preview(generation, tab.id).then(image => {
       if (!stale) setPreview(image);
     }).catch(() => {});
     return () => { stale = true; };
-  }, [client, generation, tab.id, tab.url, tab.loading, takeover, visible, menu]);
-  const [confirm, setConfirm] = useState<'clearData' | 'clearHistory' | null>(null);
+  }, [client, generation, tab.id, tab.url, tab.loading, takeover, visible, library]);
   const [finding, setFinding] = useState(false);
   const [term, setTerm] = useState('');
   const address = useRef<HTMLInputElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const focus = (field: 'address' | 'find') => {
-    setMenu(false);
+    setLibrary(null);
     if (field === 'address') address.current?.select();
     else { setFinding(true); search.current?.select(); }
   };
   useLayoutEffect(() => { if (state.focus) focus(state.focus.field); }, [state.focus?.serial]);
-  useEffect(() => { if (!menu) setConfirm(null); }, [menu]);
   useEffect(() => { setFinding(false); setTerm(''); }, [tab.id]);
+  useEffect(() => { setAnnotate(!!(state as {annotate?: boolean}).annotate); }, [(state as {annotate?: boolean}).annotate]);
   const stopFind = () => { setFinding(false); setTerm(''); send({type:'find', text:''}); };
   const [draft, setDraft] = useState<string | null>(null);
   const selected = useRef<HTMLButtonElement>(null);
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
-  const pages = open && visible && !menu && !tab.agent && !controlling ? suggestions(state.history, draft ?? '') : [];
+  const pages = open && visible && !library && !tab.agent && !controlling ? suggestions(state.history, draft ?? '') : [];
   const resetAddress = () => { setOpen(false); setDraft(null); setActive(-1); };
   const navigate = (input: string) => {
     if (!tab.agent && input.trim()) { action({type:'navigate', input}); resetAddress(); address.current?.blur(); }
@@ -77,10 +78,11 @@ export function BrowserChrome({ client, snapshot: { state, generation }, labels,
   const bookmarked = state.bookmarks.some(p => p.url === tab.url);
   const downloads = state.downloads.filter(d => d.id);
   const needsGet = state.needsGet || tab.method !== 'GET' || tab.failed;
-  const action = (command: BrowserCommand) => { setMenu(false); send(command); };
+  const action = (command: BrowserCommand) => { setLibrary(null); send(command); };
+  const toggleLibrary = (section: LibrarySection) => setLibrary(current => current === section ? null : section);
   const move = (offset: number) => action({ type: 'move', id: tab.id, index: index + offset });
   return <section className="browser-chrome" aria-label={t('projectBrowser.title')} onKeyDown={e => {
-    if (e.key === 'Escape' && (menu || finding)) { e.stopPropagation(); if (menu) setMenu(false); else stopFind(); return; }
+    if (e.key === 'Escape' && (library || finding)) { e.stopPropagation(); if (library) setLibrary(null); else stopFind(); return; }
     const key = browserShortcut({ type:'keyDown', key:e.key, meta:e.metaKey, control:e.ctrlKey, shift:e.shiftKey, alt:e.altKey }, visible, /Mac/.test(navigator.platform));
     if (!key) return;
     e.preventDefault(); e.stopPropagation();
@@ -107,43 +109,13 @@ export function BrowserChrome({ client, snapshot: { state, generation }, labels,
         })}
       </div>
       <Tool label={labels['tabs.new']!} icon={Plus} onClick={() => action({ type:'new' })}/>
-      <Tool label={t('projectBrowser.menu')} icon={Ellipsis} expanded={menu} onClick={() => setMenu(!menu)}/>
+      <Tool label={t('projectBrowser.annotate')} icon={ScanSearch} pressed={annotate} disabled={!!tab.agent || tab.failed || tab.url === 'about:blank'} onClick={() => {
+        const enabled = !annotate;
+        setAnnotate(enabled);
+        send({type:'annotate', enabled} as unknown as BrowserCommand);
+      }}/>
     </div>
-    {menu && <div className="browser-options">
-      <button className="browser-narrow" disabled={!tab.canGoForward} onClick={() => action({ type:'forward' })}>{t('projectBrowser.forward')}</button>
-      {(['bookmarks','history'] as const).map(key => <details key={key}><summary>{label(key)}</summary>
-        {!state[key].length && <p>{t('select.empty')}</p>}
-        {state[key].map((p,i) => <div className="browser-entry" key={`${p.url}-${i}`}>
-          <button disabled={tab.agent} title={p.url} onClick={() => action({type:'navigate', input:p.url})}>{p.title || p.url}</button>
-        </div>)}
-      </details>)}
-      <details><summary>{label('downloads')}</summary>
-        {!state.downloads.length && <p>{t('select.empty')}</p>}
-        {state.downloads.map((d,i) => <div className="browser-entry" key={`${d.startedAt}-${i}`}>
-          <bdi>{d.url}</bdi><br/><bdi>{d.path}</bdi>
-          {d.id ? <div className="browser-row"><progress aria-label={label('downloads')} max={d.total || 1} value={d.total ? d.received : undefined}/>
-            <span>{d.received ?? 0} B</span><button onClick={() => send({type:'cancelDownload', id:d.id!})}>{t('common.cancel')}</button></div>
-            : d.status && <p>{label(d.status)}</p>}
-        </div>)}
-      </details>
-      <details><summary>{label('permissions')}</summary>
-        {!state.siteSettings.length && <p>{t('select.empty')}</p>}
-        {state.siteSettings.map(({origin,permission,decision}) => <div className="browser-entry" key={`${origin}-${permission}`}>
-          {origin} · {label(permission) || permission} · {t(decision === 'allow' ? 'permission.allowAlways' : 'permission.reject')}
-          <button onClick={() => send({type:'forget', origin, permission})}>{t('privacy.reset')}</button>
-        </div>)}
-      </details>
-      {(['clearHistory','clearData'] as const).map(type => <div className="browser-entry" key={type}>
-        <button onClick={() => setConfirm(type)}>{label(type)}</button>
-        {confirm === type && <div className="browser-row">
-          <button onClick={() => setConfirm(null)}>{t('common.cancel')}</button>
-          <button onClick={() => action({type})}>{t('common.confirm')}</button>
-        </div>}
-      </div>)}
-    </div>}
     <div className="browser-row browser-tools" role="group" aria-label={t('projectBrowser.title')}>
-      <Tool label={t('projectBrowser.agentTab')} icon={Bot} onClick={() => action({type:'agentTab'})}/>
-      <Tool label={label('window')} icon={ExternalLink} disabled={tab.agent || tab.failed || tab.loading || tab.method !== 'GET' || tab.url === 'about:blank'} onClick={() => action({type:'window'})}/>
       <Tool label={t('projectBrowser.reopen')} icon={Undo2} disabled={!state.canReopen} onClick={() => action({type:'reopen'})}/>
       <Tool label={t('projectBrowser.left')} icon={ChevronLeft} disabled={!index} onClick={() => move(-1)}/>
       <Tool label={t('projectBrowser.right')} icon={ChevronRight} disabled={index === win.tabs.length - 1} onClick={() => move(1)}/>
@@ -155,6 +127,11 @@ export function BrowserChrome({ client, snapshot: { state, generation }, labels,
       <span aria-hidden="true"/>
       <Tool label={label('print')} icon={Printer} onClick={() => action({type:'print'})}/>
       <Tool label={label('fullscreen')} icon={Maximize} onClick={() => action({type:'fullscreen'})}/>
+      <span aria-hidden="true"/>
+      <Tool label={label('bookmarks')} icon={Bookmark} expanded={library === 'bookmarks'} onClick={() => toggleLibrary('bookmarks')}/>
+      <Tool label={label('history')} icon={History} expanded={library === 'history'} onClick={() => toggleLibrary('history')}/>
+      <Tool label={label('downloads')} icon={Download} expanded={library === 'downloads'} onClick={() => toggleLibrary('downloads')}/>
+      <Tool label={label('permissions')} icon={Shield} expanded={library === 'permissions'} onClick={() => toggleLibrary('permissions')}/>
     </div>
     <form className="browser-row" onSubmit={e => {
       e.preventDefault();
@@ -162,6 +139,7 @@ export function BrowserChrome({ client, snapshot: { state, generation }, labels,
     }}>
       <Tool label={labels['settings.back']!} icon={ArrowLeft} disabled={tab.agent || !tab.canGoBack} onClick={() => action({type:'back'})}/>
       <span className="browser-wide"><Tool label={t('projectBrowser.forward')} icon={ArrowRight} disabled={tab.agent || !tab.canGoForward} onClick={() => action({type:'forward'})}/></span>
+      <span className="browser-narrow"><Tool label={t('projectBrowser.forward')} icon={ArrowRight} disabled={tab.agent || !tab.canGoForward} onClick={() => action({type:'forward'})}/></span>
       <Tool disabled={(tab.agent && !tab.loading) || (tab.crashed && !tab.recoverable)} label={tab.loading ? labels['composer.stop']! : t('projectBrowser.reload')} icon={tab.loading ? X : RotateCw} onClick={() => action({type:tab.loading ? 'stop' : 'reload'})}/>
       <input ref={address} readOnly={tab.agent} aria-label={t('projectBrowser.address')} placeholder={tab.agent ? t('projectBrowser.agentTab') : t('projectBrowser.address')} autoComplete="off" spellCheck={false}
         role="combobox" aria-autocomplete="list" aria-expanded={!!pages.length} aria-controls={pages.length ? listId : undefined}
@@ -199,13 +177,14 @@ export function BrowserChrome({ client, snapshot: { state, generation }, labels,
     </div>}
     {control === 'blocked' && !manual && !takeover && <div className="browser-row" role="status">{t('projectBrowser.blocked')}</div>}
     {manual && <div className="browser-row" role="status">{tab.sensitiveHandoff ? t('projectBrowser.sensitive') : needsGet ? t('projectBrowser.resumeGet') : label('manual')}<button disabled={!!state.popupCount || needsGet || tab.loading} onClick={() => action({type:'resume'})}>{label('resume')}</button></div>}
-    {!!downloads.length && !menu && <button onClick={() => setMenu(true)}>{label('downloads')} ({downloads.length})</button>}
+    {!!downloads.length && !library && <button onClick={() => setLibrary('downloads')}>{label('downloads')} ({downloads.length})</button>}
     {tab.crashed ? <div role="alert">{t('projectBrowser.crashed')}
       {tab.recoverable && <button onClick={() => action({type:'reload'})}>{t('projectBrowser.reload')}</button>}
       <button onClick={() => action({type:'close',id:tab.id})}>{t('tabs.close')}</button>
     </div> : (error || tab.failed) && <div role="alert">{t('projectBrowser.failed')}</div>}
+    {library && <BrowserLibrary key={library} section={library} state={state} tabAgent={!!tab.agent} labels={labels} label={label} send={send} action={action}/>}
     {/* The SDK measures the visible slot; the native page never enters this DOM. */}
-    <div className="browser-viewport" data-browser-slot={visible && !menu ? generation : undefined}>
+    <div className="browser-viewport" data-browser-slot={visible && !library ? generation : undefined}>
       {takeover && preview && <img src={preview} alt="" draggable={false}/>}
       {takeover && <div className="browser-takeover" role="status">
         <div>

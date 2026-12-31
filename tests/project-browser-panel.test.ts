@@ -164,9 +164,8 @@ smoke('isolated agent tab discloses separate sign-in and cannot be duplicated in
     expect(await overlay.count()).toBe(0);
     expect(await page.getByRole('combobox').isEditable()).toBe(false);
     expect(await page.getByRole('button',{name:/^Agent tab ·/}).count()).toBe(1);
-    await page.getByTitle('Browser menu').click();
-    expect(await page.getByTitle('Open page in new window').isDisabled()).toBe(true);
-    await page.getByTitle('Browser menu').click();
+    expect(await page.getByRole('button',{name:'Agent tab',exact:true}).count()).toBe(0);
+    expect(await page.getByTitle('Open page in new window').count()).toBe(0);
     await page.evaluate(`window.activate('a',2,'https://example.org/result',false,true,'POST',true)`);
     expect(await page.getByText(/GET/).count()).toBe(1);
     expect(await page.locator('[role=status] button').isDisabled()).toBe(true);
@@ -180,19 +179,57 @@ smoke('isolated agent tab discloses separate sign-in and cannot be duplicated in
   } finally {await page.close();}
 });
 
-smoke('browser menu hides native viewport, exposes library and restores the page for find', async () => {
+smoke('annotation toggle sits on the tabs row and sends annotate commands', async () => {
   const page = await browser.newPage();
   try {
     await page.addScriptTag({ content:script });
-    await page.getByTitle('Browser menu').click();
-    expect(await page.locator('[data-browser-slot]').count()).toBe(0);
-    expect(await page.getByText('Downloads', {exact:true}).count()).toBe(1);
+    const toggle = page.getByRole('button', {name:'Annotation mode'});
+    expect(await toggle.getAttribute('aria-pressed')).toBe('false');
+    await toggle.click();
+    expect(await page.evaluate('window.lastCommand')).toMatchObject({type:'annotate', enabled:true});
+    expect(await toggle.getAttribute('aria-pressed')).toBe('true');
+    await toggle.click();
+    expect(await page.evaluate('window.lastCommand')).toMatchObject({type:'annotate', enabled:false});
+  } finally { await page.close(); }
+});
+
+smoke('library icons hide native viewport, expose lists and restores the page for find', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.addScriptTag({ content:script });
     const tools=page.locator('.browser-tools');
+    expect(await tools.getByRole('button',{name:'Agent tab',exact:true}).count()).toBe(0);
+    expect(await tools.getByRole('button',{name:'Open page in new window'}).count()).toBe(0);
+    expect(await page.getByTitle('Browser menu').count()).toBe(0);
+    await tools.getByRole('button',{name:'Bookmarks'}).click();
+    expect(await page.locator('[data-browser-slot]').count()).toBe(0);
+    expect(await page.getByRole('heading',{name:'Bookmarks'}).count()).toBe(1);
+    await tools.getByRole('button',{name:'Downloads'}).click();
+    expect(await page.getByRole('heading',{name:'Downloads'}).count()).toBe(1);
     expect(await tools.locator('button[aria-label] svg').count()).toBeGreaterThanOrEqual(10);
     expect(await tools.evaluate(el=>el.nextElementSibling?.tagName)).toBe('FORM');
     await tools.getByRole('button',{name:'Find in page'}).click();
     expect(await page.locator('[data-browser-slot]').count()).toBe(1);
     expect(await page.getByRole('searchbox').evaluate(el => el === document.activeElement)).toBe(true);
+  } finally { await page.close(); }
+});
+
+smoke('history and permissions panels confirm before clearing project data', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.addScriptTag({ content:script });
+    const tools=page.locator('.browser-tools');
+    await tools.getByRole('button',{name:'History'}).click();
+    await page.getByRole('button',{name:'Clear history'}).click();
+    await page.getByRole('button',{name:'OK',exact:true}).click();
+    expect(await page.evaluate('window.lastCommand')).toMatchObject({type:'clearHistory'});
+    await tools.getByRole('button',{name:'Site permissions'}).click();
+    await page.getByRole('button',{name:'Clear site data and permissions for this project'}).click();
+    await page.getByRole('button',{name:'Cancel',exact:true}).click();
+    expect(await page.evaluate('window.lastCommand')).toMatchObject({type:'clearHistory'});
+    await page.getByRole('button',{name:'Clear site data and permissions for this project'}).click();
+    await page.getByRole('button',{name:'OK',exact:true}).click();
+    expect(await page.evaluate('window.lastCommand')).toMatchObject({type:'clearData'});
   } finally { await page.close(); }
 });
 

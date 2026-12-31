@@ -39,6 +39,7 @@ export function createPreviewClient(): BrowserClient {
     },
     async command(expected, command) {
       if (expected !== generation) return;
+      if ((command as {type:string}).type === 'annotate') return;
       switch (command.type) {
         case 'panel': panel = command.panel; break;
         case 'enlarge': large = command.large; break;
